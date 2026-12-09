@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Shymkent Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{--bg:#f5f6f8;--ink:#17191d;--muted:#68707c}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+body{display:flex;flex-direction:column;background:var(--bg)}
+header{padding:12px 14px calc(10px + env(safe-area-inset-top));background:#fff;box-shadow:0 2px 12px #00000012;z-index:500}
+.brand{font-weight:800;font-size:19px;margin:2px 0 10px}
+.searchrow{display:flex;gap:8px}
+input,button,select{font:inherit}
+#q{min-width:0;flex:1;border:1px solid #d8dce2;border-radius:13px;padding:12px 13px;font-size:16px;background:#fff}
+button,.filelabel{border:0;border-radius:13px;padding:11px 14px;background:#151515;color:white;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.actions{display:flex;gap:8px;margin-top:9px;flex-wrap:wrap}
+.actions button,.filelabel{font-size:14px}
+.filters{display:flex;gap:7px;overflow:auto;margin-top:10px;padding-bottom:2px}
+.filter{background:#f0f1f3;color:#333;white-space:nowrap;border:1px solid #e1e3e7;padding:8px 11px;border-radius:20px;font-size:13px}
+.filter.active{background:#171717;color:white}
+#map{flex:1;min-height:220px;z-index:1}
+footer{background:white;padding:8px 12px calc(9px + env(safe-area-inset-bottom));font-size:12px;color:var(--muted);display:flex;justify-content:space-between;gap:8px}
+.pin{display:inline-block;border:3px solid #fff;border-radius:22px;padding:7px 11px;color:white;font-size:13px;font-weight:800;white-space:nowrap;box-shadow:0 2px 8px #0005}
+.pin.LU{background:#111}.pin.P{background:#1677e8}.pin.OVN{background:#199447}.pin.CNT{background:#e47720}
+.leaflet-div-icon{background:transparent;border:0}
+.popup-title{font-weight:800;font-size:16px;margin-bottom:5px}
+.popup-sub{font-size:13px;color:#555;margin-bottom:8px}
+.small{font-size:12px;color:#68707c}
+.modal{position:fixed;inset:0;background:#0007;z-index:1000;display:none;align-items:flex-end}
+.modal.open{display:flex}
+.sheet{width:100%;background:white;border-radius:20px 20px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom));max-height:85vh;overflow:auto}
+.sheet h2{margin:0 0 12px;font-size:19px}
+.sheet input,.sheet select{width:100%;padding:12px;border:1px solid #d8dce2;border-radius:11px;margin:5px 0 11px;background:white}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.secondary{background:#eceef1;color:#17191d}
+.notice{padding:9px 11px;background:#f1f5ff;border-radius:10px;font-size:12px;color:#34445f;margin-top:8px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">🗺️ SHYMKENT MAP</div>
+  <div class="searchrow">
+    <input id="q" type="search" placeholder="LU 161, П 100, ОВН 610 іздеу…">
+    <button id="searchBtn">Іздеу</button>
+  </div>
+  <div class="actions">
+    <button id="addBtn">＋ Нүкте қосу</button>
+    <button id="gpsBtn">📍 GPS</button>
+    <button id="importBtn" class="secondary">Импорт</button>
+    <button id="exportBtn" class="secondary">Экспорт</button>
+  </div>
+  <div class="filters">
+    <button class="filter active" data-type="ALL">Барлығы</button>
+    <button class="filter active" data-type="LU">⚫ LU</button>
+    <button class="filter active" data-type="P">🔵 П</button>
+    <button class="filter active" data-type="OVN">🟢 ОВН</button>
+    <button class="filter active" data-type="CNT">🟠 Счетчик</button>
+  </div>
+  <input id="file" type="file" accept=".geojson,.json,.csv,application/geo+json,application/json,text/csv" class="hidden">
+</header>
+<div id="map"></div>
+<footer><span id="count">0 нүкте</span><span>Нүктелер осы браузерде сақталады</span></footer>
+
+<div class="modal" id="modal">
+ <div class="sheet">
+  <h2 id="formTitle">Жаңа нүкте</h2>
+  <label>Атауы</label><input id="name" placeholder="Мысалы: LU 161">
+  <label>Түрі</label><select id="type"><option value="LU">LU</option><option value="P">П</option><option value="OVN">ОВН</option><option value="CNT">Счетчик</option></select>
+  <label>Мекенжай / сипаттама</label><input id="address" placeholder="Мекенжайы">
+  <div class="row"><div><label>Ендік</label><input id="lat" inputmode="decimal" placeholder="42.374090"></div><div><label>Бойлық</label><input id="lng" inputmode="decimal" placeholder="69.755928"></div></div>
+  <div class="row"><button id="savePoint">Сақтау</button><button id="cancel" class="secondary">Жабу</button></div>
+  <div class="notice">Картадан орынды басып, координатаны автоматты толтыруға болады.</div>
+ </div>
+</div>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const map=L.map('map').setView([42.315,69.59],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:20,attribution:'© OpenStreetMap'}).addTo(map);
+const starter=[{name:'LU 161',type:'LU',address:'Жібекжолы №27 мектеп',lat:42.374090,lng:69.755928}];
+let points=JSON.parse(localStorage.getItem('shymkentMapPoints')||'null')||starter;
+let visible={LU:true,P:true,OVN:true,CNT:true}; let markers=[]; let pickLocation=false; let editIndex=-1;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem('shymkentMapPoints',JSON.stringify(points));draw()}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function typeFromName(n){let s=String(n||'').toUpperCase();return s.startsWith('ОВН')||s.startsWith('OVN')?'OVN':s.startsWith('П')||s.startsWith('P ')?'P':s.startsWith('СЧ')||s.startsWith('СЧЕТ')||s.startsWith('СЧЕТЧИК')?'CNT':'LU'}
+function draw(){
+ markers.forEach(m=>map.removeLayer(m));markers=[];
+ points.forEach((p,i)=>{if(!visible[p.type])return;
+  let icon=L.divIcon({className:'leaflet-div-icon',html:`<span class="pin ${p.type}">${esc(p.name)}</span>`,iconAnchor:[25,17]});
+  let m=L.marker([p.lat,p.lng],{icon}).addTo(map);
+  m.bindPopup(`<div class="popup-title">${esc(p.name)}</div><div class="popup-sub">${esc(p.address||'Мекенжай көрсетілмеген')}</div><div class="small">${Number(p.lat).toFixed(6)}, ${Number(p.lng).toFixed(6)}</div><br><button onclick="editPoint(${i})">Өңдеу</button> <button onclick="deletePoint(${i})">Өшіру</button>`);
+  markers.push(m);
+ });
+ $('count').textContent=points.length+' нүкте';
+}
+function openForm(p=null){$('modal').classList.add('open');$('formTitle').textContent=p?'Нүктені өңдеу':'Жаңа нүкте';$('name').value=p?.name||'';$('type').value=p?.type||'LU';$('address').value=p?.address||'';$('lat').value=p?.lat??'';$('lng').value=p?.lng??''}
+function closeForm(){$('modal').classList.remove('open');editIndex=-1}
+window.editPoint=i=>{editIndex=i;openForm(points[i])};
+window.deletePoint=i=>{if(confirm('Нүктені өшіресіз бе?')){points.splice(i,1);save()}};
+$('savePoint').onclick=()=>{let name=$('name').value.trim(),lat=Number($('lat').value.replace(',','.')),lng=Number($('lng').value.replace(',','.'));if(!name||!Number.isFinite(lat)||!Number.isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180){alert('Атау мен дұрыс координаталарды енгізіңіз.');return}let p={name,type:$('type').value,address:$('address').value.trim(),lat,lng};if(editIndex>=0)points[editIndex]=p;else points.push(p);save();closeForm()};
+$('cancel').onclick=closeForm;
+$('addBtn').onclick=()=>{editIndex=-1;openForm();pickLocation=true;alert('Картадан қажетті орынды басыңыз. Координаталар формаға түседі.')};
+map.on('click',e=>{if(!pickLocation)return;$('lat').value=e.latlng.lat.toFixed(6);$('lng').value=e.latlng.lng.toFixed(6);pickLocation=false});
+$('gpsBtn').onclick=()=>map.locate({setView:true,maxZoom:17});
+map.on('locationfound',e=>L.circleMarker(e.latlng,{radius:9,color:'#1677e8',fillOpacity:.8}).addTo(map).bindPopup('Сіздің орналасқан жеріңіз').openPopup());
+function search(){let q=$('q').value.trim().toLowerCase();if(!q)return;let p=points.find(x=>x.name.toLowerCase()===q)||points.find(x=>(x.name+' '+(x.address||'')).toLowerCase().includes(q));if(!p){alert('Нүкте табылмады');return}map.setView([p.lat,p.lng],17);let idx=points.indexOf(p);let m=markers.find(x=>{let ll=x.getLatLng();return Math.abs(ll.lat-p.lat)<1e-8&&Math.abs(ll.lng-p.lng)<1e-8});if(m)m.openPopup()}
+$('searchBtn').onclick=search;$('q').addEventListener('keydown',e=>{if(e.key==='Enter')search()});
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{let t=b.dataset.type;if(t==='ALL'){let on=!b.classList.contains('active');document.querySelectorAll('.filter').forEach(x=>x.classList.toggle('active',on));Object.keys(visible).forEach(k=>visible[k]=on)}else{visible[t]=!visible[t];b.classList.toggle('active',visible[t]);let all=Object.values(visible).every(Boolean);document.querySelector('[data-type="ALL"]').classList.toggle('active',all)}draw()});
+$('importBtn').onclick=()=>$('file').click();
+$('file').onchange=async e=>{let f=e.target.files[0];if(!f)return;let txt=await f.text();try{let data;if(f.name.toLowerCase().endsWith('.csv')){let lines=txt.trim().split(/\r?\n/),head=lines.shift().split(',').map(x=>x.trim().toLowerCase());data=lines.map(line=>{let v=line.split(',');let o={};head.forEach((h,i)=>o[h]=v[i]);return o})}else data=JSON.parse(txt);
+ let arr=Array.isArray(data)?data:(data.type==='FeatureCollection'?data.features:[]);
+ let imported=arr.map(x=>{if(x.type==='Feature'){let c=x.geometry?.coordinates||[],pr=x.properties||{},name=pr.name||pr.title||pr.description||'Нүкте';return {name:String(name),type:typeFromName(name),address:pr.address||pr.description||'',lng:c[0],lat:c[1]}}let name=x.name||x.title||x.label||'Нүкте';return {name:String(name),type:x.type||typeFromName(name),address:x.address||'',lat:Number(x.lat??x.latitude),lng:Number(x.lng??x.lon??x.longitude)}}).filter(p=>Number.isFinite(Number(p.lat))&&Number.isFinite(Number(p.lng)));
+ if(!imported.length)throw Error('Координаталары бар нүкте табылмады.');points=points.concat(imported);save();alert(imported.length+' нүкте импортталды.');map.fitBounds(L.latLngBounds(imported.map(p=>[p.lat,p.lng])),{padding:[30,30]});
+ }catch(err){alert('Файлды оқу мүмкін болмады: '+err.message)}e.target.value=''};
+$('exportBtn').onclick=()=>{let blob=new Blob([JSON.stringify({type:'FeatureCollection',features:points.map(p=>({type:'Feature',properties:{name:p.name,type:p.type,address:p.address},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))},null,2)],{type:'application/geo+json'});let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='shymkent-map.geojson';a.click();URL.revokeObjectURL(a.href)};
+draw();
+</script>
+</body></html>
