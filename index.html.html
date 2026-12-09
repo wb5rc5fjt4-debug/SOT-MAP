@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="kk">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#ffffff">
+<title>SERGEK MAP | Shymkent</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css">
+<link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css">
+<style>
+ :root{--ink:#202b3c;--muted:#788596;--blue:#1687f8;--panel:#fff;--line:#e8edf3;--shadow:0 5px 20px rgba(25,42,65,.16)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:var(--ink);background:#edf1f5;overflow:hidden}
+#map{position:fixed;inset:0;z-index:1;background:#e9eef2}.leaflet-container{font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif}
+.topbar{position:fixed;z-index:800;top:calc(env(safe-area-inset-top) + 8px);left:10px;right:10px;display:grid;gap:8px;pointer-events:none}
+.brand,.searchbox,.filters,.stats,.bottom-actions,.gps-control,.loc-status{pointer-events:auto;background:rgba(255,255,255,.98);backdrop-filter:blur(14px);box-shadow:var(--shadow)}
+.brand{display:flex;align-items:center;justify-content:space-between;border-radius:15px;padding:8px 12px}.brand-left{display:flex;align-items:center;gap:9px}.brand-mark{width:35px;height:35px;border-radius:11px;background:linear-gradient(145deg,#1687f8,#48b7ff);display:grid;place-items:center;color:#fff;font-weight:900;font-size:17px}.brand h1{font-size:15px;line-height:1.1;margin:0;font-weight:850;letter-spacing:.2px}.brand small{display:block;color:var(--muted);font-size:10px;margin-top:3px}.total-pill{background:#eef6ff;color:#0878e7;border-radius:18px;padding:7px 10px;font-size:11px;font-weight:850;white-space:nowrap}
+.searchbox{display:flex;align-items:center;gap:9px;border-radius:13px;padding:0 13px;height:48px;border:1px solid rgba(225,232,240,.9)}.searchbox svg{flex:none;color:#738196}.searchbox input{border:0;outline:0;background:transparent;width:100%;font-size:15px;color:var(--ink);min-width:0}.searchbox input::placeholder{color:#9aa6b5}
+.filters{display:flex;gap:6px;overflow-x:auto;padding:6px;border-radius:13px;scrollbar-width:none;background:rgba(255,255,255,.96)}.filters::-webkit-scrollbar{display:none}.filter{border:1px solid #e6ebf1;background:#fff;color:#536174;border-radius:20px;padding:6px 10px;font-size:11px;font-weight:800;white-space:nowrap;display:flex;align-items:center;gap:5px}.filter input{accent-color:var(--blue);width:14px;height:14px;margin:0}.filter.active{background:#f3f8ff;border-color:#cfe4ff;color:#176fc3}
+.float-controls{position:fixed;z-index:700;right:12px;top:54%;transform:translateY(-50%);display:grid;gap:8px}.map-btn{width:46px;height:46px;border:0;border-radius:14px;background:#fff;color:#243247;box-shadow:var(--shadow);font-size:20px;font-weight:800;display:grid;place-items:center}.map-btn.gps{color:#087cf0;font-size:23px}.map-btn.gps.active{background:#1687f8;color:#fff}.map-btn:active{transform:scale(.96)}
+.bottom-sheet{position:fixed;z-index:800;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom) + 7px);background:rgba(255,255,255,.985);backdrop-filter:blur(16px);box-shadow:0 7px 26px rgba(20,38,62,.2);border:1px solid rgba(220,229,239,.95);border-radius:18px;padding:8px 11px 10px}.sheet-handle{width:35px;height:4px;border-radius:8px;background:#d8e0e9;margin:0 auto 8px}.stats{display:flex;align-items:center;justify-content:space-between;gap:7px;box-shadow:none;background:transparent}.stat-main{font-size:11px;color:#718096}.stat-main strong{display:block;font-size:19px;color:#182638;margin-top:1px}.stat-right{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}.mini-stat{font-size:10px;color:#66758a;white-space:nowrap}.mini-stat b{font-size:12px;color:#26364a}.bottom-actions{display:flex;gap:7px;box-shadow:none;background:transparent;margin-top:8px}.action{border:0;border-radius:11px;padding:10px 8px;background:#1687f8;color:white;font-weight:850;font-size:11px;flex:1}.action.secondary{background:#eef5fc;color:#2b5c8d}.action:active{opacity:.8}
+.loc-status{display:none;position:fixed;z-index:750;top:calc(env(safe-area-inset-top) + 165px);left:12px;border-radius:11px;padding:7px 10px;font-size:10px;color:#28649c}.loc-status.show{display:block}
+.pin-wrap{background:transparent;border:0}.pin-badge{width:32px;height:32px;border-radius:50% 50% 50% 8px;transform:rotate(-45deg);display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.28);color:#fff;font-size:10px;font-weight:950;text-shadow:0 1px 2px rgba(0,0,0,.22)}.pin-badge span{transform:rotate(45deg);display:block;max-width:25px;overflow:hidden;white-space:nowrap}.marker-cluster-small,.marker-cluster-medium,.marker-cluster-large{background:rgba(22,135,248,.18)!important}.marker-cluster-small div,.marker-cluster-medium div,.marker-cluster-large div{background:#1687f8!important;color:#fff!important;font-weight:900!important;border:2px solid #fff;box-shadow:0 2px 7px rgba(0,0,0,.2)}
+.user-dot{width:20px;height:20px;border-radius:50%;background:#1687f8;border:4px solid white;box-shadow:0 0 0 8px rgba(22,135,248,.18),0 2px 8px rgba(0,0,0,.25)}.user-pulse{animation:pulse 1.8s infinite}@keyframes pulse{0%{box-shadow:0 0 0 4px rgba(22,135,248,.22)}70%{box-shadow:0 0 0 15px rgba(22,135,248,0)}100%{box-shadow:0 0 0 4px rgba(22,135,248,0)}}
+.leaflet-popup-content-wrapper{border-radius:14px;box-shadow:0 6px 22px rgba(0,0,0,.16)}.leaflet-popup-content{margin:13px 15px;line-height:1.45;min-width:185px}.popup-title{font-size:15px;font-weight:850;color:#182638}.popup-address{font-size:12px;color:#5d6b7d;margin:4px 0}.popup-coord{font-size:10px;color:#9aa5b3}.popup-links{display:flex;gap:7px;margin-top:10px}.popup-links a{background:#edf6ff;color:#0878e7;border-radius:8px;padding:7px 9px;text-decoration:none;font-weight:800;font-size:11px}
+@media(max-height:700px){.topbar{gap:5px}.brand{padding:6px 10px}.brand-mark{width:31px;height:31px}.searchbox{height:43px}.filter{padding:5px 8px}.bottom-sheet{padding:6px 9px 8px}.action{padding:8px 6px}}
+@media(min-width:700px){.topbar{max-width:420px}.bottom-sheet{left:50%;right:auto;transform:translateX(-50%);width:430px}.float-controls{right:25px}}
+
+.task-sheet{position:fixed;z-index:1100;left:0;right:0;bottom:0;height:0;max-height:86dvh;overflow:hidden;background:#fff;border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(20,38,62,.22);padding:0 14px calc(14px + env(safe-area-inset-bottom));transition:height .25s ease;display:flex;flex-direction:column;gap:10px}
+.task-sheet.open{height:min(78dvh,720px);padding-top:14px;overflow:auto}
+.task-head{display:flex;justify-content:space-between;align-items:center;font-size:16px}.task-head button{border:0;background:#eef3f8;border-radius:9px;padding:8px 12px;font-size:17px}
+#taskInput{width:100%;min-height:110px;border:1px solid #dce5ef;border-radius:12px;padding:11px;font:13px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;resize:vertical}
+.task-results{display:grid;gap:7px;overflow:auto}.task-item{padding:10px;border:1px solid #e5ebf2;border-radius:11px;font-size:12px}.task-item button{margin-top:6px;border:0;background:#eaf4ff;color:#0878e7;border-radius:8px;padding:7px 10px;font-weight:800}
+@media(min-width:700px){.task-sheet{left:50%;right:auto;width:460px;transform:translateX(-50%)}}
+
+/* SERGEK MAP dark mobile UI — inspired by the supplied reference */
+:root{--ink:#eaf4ff;--muted:#91a9c2;--blue:#39a9ee;--panel:#142234;--line:#24445c;--shadow:0 10px 28px rgba(0,0,0,.24)}
+html,body{background:#e7edf2;color:#eaf4ff}
+.topbar{top:calc(env(safe-area-inset-top) + 10px);left:16px;right:16px;gap:12px}
+.brand,.searchbox,.filters{background:#142234;border:1.5px solid #315b76;box-shadow:0 10px 28px rgba(0,0,0,.24);border-radius:22px;color:#eaf4ff}
+.brand{min-height:78px;padding:12px 16px;border-radius:25px}
+.brand-mark{width:60px;height:60px;border-radius:21px;font-size:27px}
+.brand h1{font-size:25px;letter-spacing:1px;color:#f2f8ff}
+.brand small{font-size:14px;letter-spacing:.6px;color:#8ca9c4}
+.total-pill{background:#1b354b;color:#80dcff;border:1px solid #2c6688;border-radius:28px;padding:12px 16px;font-size:16px}
+.searchbox{height:74px;padding:0 22px;border-radius:22px;gap:18px}
+.searchbox svg{color:#66d6ff;width:26px;height:26px}
+.searchbox input{font-size:20px;color:#f1f7ff}
+.searchbox input::placeholder{color:#8ba2bb}
+.filters{display:none;padding:12px;gap:10px;border-radius:22px;overflow-x:auto}
+.filter{background:#1b354b;color:#a8dff5;border:2px solid #3cb8ef;border-radius:28px;padding:12px 16px;font-size:16px;gap:9px}
+.filter input{width:19px;height:19px;accent-color:#48c3f4}
+.filter.active{background:#1b354b;color:#a8e8ff;border-color:#45c4fa}
+.filter span{font-size:18px}
+.bottom-sheet{display:none}
+.float-controls{top:auto;bottom:calc(env(safe-area-inset-bottom) + 18px);right:18px}
+.map-btn{background:#142234;color:#e8f5ff;border:1px solid #315b76}
+.task-sheet{z-index:1200;left:16px;right:16px;bottom:0;width:auto;max-width:none;height:0;max-height:86dvh;background:#142234;color:#eaf4ff;border:1.5px solid #315b76;border-bottom:0;border-radius:34px 34px 0 0;box-shadow:0 -14px 40px rgba(0,0,0,.25);padding:0 22px calc(22px + env(safe-area-inset-bottom));gap:14px;transition:height .28s ease,padding .28s ease;overflow:hidden}
+.task-sheet.open{height:70dvh;max-height:86dvh;padding-top:18px;overflow-y:auto}
+.task-handle{display:block;width:110px;height:9px;min-height:9px;border:0;border-radius:9px;background:#5c7d99;margin:0 auto 8px;padding:0;flex:none}
+.task-head{font-size:18px;color:#8faac4;display:block}
+.task-head button{display:none}
+.task-summary{display:flex;align-items:center;justify-content:space-between;background:#071426;padding:8px 0 4px;margin-top:-5px}
+.task-summary .caption{font-size:15px;color:#91a9c2}
+.task-summary strong{display:block;font-size:28px;color:#6edaff;line-height:1.15}
+.task-summary .counts{display:flex;gap:14px;font-size:14px;color:#9bb2c8}
+.task-summary .counts b{color:#f0f7ff;font-size:18px}
+.task-label{font-size:17px;font-weight:850;color:#83dcf7;margin:0 0 -4px}
+#taskInput{min-height:150px;height:150px;flex:none;background:#061221;color:#eff7ff;border:2px solid #244b65;border-radius:22px;padding:20px;font-size:18px;line-height:1.45;resize:none;outline:none}
+#taskInput::placeholder{color:#829ab2}
+.task-buttons{display:flex;gap:12px;flex:none}
+.task-buttons .action{height:64px;border-radius:22px;font-size:18px;background:linear-gradient(110deg,#50bce4,#3473f4);box-shadow:0 8px 20px rgba(25,110,220,.18)}
+.task-buttons .action.secondary{background:#1d3b55;color:#bde8fa;border:1px solid #315f7c;box-shadow:none}
+.task-note{font-size:15px;color:#8bd8f4;margin:0 4px}
+.task-results{color:#eaf4ff}
+.task-item{background:#1a3045;border-color:#31546e;color:#eaf4ff}
+.task-item button{background:#23618c;color:#eaf4ff}
+@media(max-height:750px){.task-sheet.open{height:74dvh}.task-sheet{left:10px;right:10px}.brand{min-height:64px}.brand-mark{width:48px;height:48px}.brand h1{font-size:20px}.searchbox{height:60px}.filter{padding:9px 12px}}
+@media(min-width:700px){.task-sheet{left:50%;right:auto;transform:translateX(-50%);width:600px}.topbar{max-width:780px;left:50%;right:auto;width:calc(100% - 32px);transform:translateX(-50%)}}
+
+
+/* Compact sizing tuned to the supplied iPhone screenshot */
+@media(max-width:699px){
+ .topbar{top:calc(env(safe-area-inset-top) + 8px);left:8px;right:8px;gap:7px}
+ .brand{min-height:56px;padding:8px 11px;border-radius:18px}
+ .brand-mark{width:42px;height:42px;border-radius:14px;font-size:20px}
+ .brand h1{font-size:18px;letter-spacing:.6px}
+ .brand small{font-size:10px;letter-spacing:.25px}
+ .total-pill{padding:8px 11px;font-size:12px}
+ .searchbox{height:48px;padding:0 14px;border-radius:16px;gap:10px}
+ .searchbox svg{width:20px;height:20px}
+ .searchbox input{font-size:15px}
+ .filters{padding:7px;gap:6px;border-radius:16px}
+ .filter{padding:7px 10px;font-size:12px;gap:6px;border-width:1.5px}
+ .filter input{width:15px;height:15px}
+ .filter span{font-size:14px}
+ .task-sheet{left:8px;right:8px;border-radius:22px 22px 0 0;padding-left:12px;padding-right:12px;gap:8px}
+ .task-sheet.open{height:43dvh;max-height:48dvh;padding-top:10px}
+ .task-handle{width:54px;height:6px;min-height:6px;margin-bottom:2px}
+ .task-head{font-size:13px}
+ .task-summary{padding:5px 0 3px}
+ .task-summary .caption{font-size:11px}
+ .task-summary strong{font-size:20px}
+ .task-summary .counts{gap:7px;font-size:10px}
+ .task-summary .counts b{font-size:13px}
+ .task-label{font-size:13px;margin:0}
+ #taskInput{min-height:88px;height:88px;padding:12px;border-radius:14px;font-size:14px;border-width:1.5px}
+ .task-buttons{gap:7px}
+ .task-buttons .action{height:42px;border-radius:13px;font-size:13px}
+ .task-note{font-size:11px}
+ .float-controls{right:10px;bottom:calc(env(safe-area-inset-bottom) + 12px);gap:6px}
+ .map-btn{width:40px;height:40px;border-radius:12px;font-size:18px}
+}
+
+
+.menu-toggle{border:0;cursor:pointer;flex:none}
+.category-drawer{position:fixed;z-index:1500;top:calc(env(safe-area-inset-top) + 12px);left:12px;width:min(310px,82vw);padding:15px;background:#142234;border:1px solid #315b76;border-radius:20px;box-shadow:0 16px 42px #0005;color:#eaf4ff;transform:translateX(-120%);transition:transform .24s ease}
+.category-drawer.open{transform:translateX(0)}.drawer-head{display:flex;justify-content:space-between;align-items:center;font-size:17px;margin-bottom:10px}.drawer-head button,.nav-metrics button{border:0;border-radius:10px;background:#29465f;color:#eaf4ff;font-size:22px;width:34px;height:34px}.drawer-row{display:flex;align-items:center;gap:12px;padding:13px 8px;border-top:1px solid #29445b}.drawer-row span:nth-child(2){display:grid;gap:2px;flex:1}.drawer-row small,.drawer-foot{font-size:11px;color:#91a9c2}.drawer-row input{width:21px;height:21px;accent-color:#39a9ee}.legend-dot{width:13px;height:13px;border-radius:50%}.drawer-foot{padding:12px 8px 3px}.drawer-scrim{position:fixed;inset:0;z-index:1490;background:#06101c66;display:none}.drawer-scrim.show{display:block}
+.nav-card{display:none;position:fixed;z-index:760;left:12px;right:68px;bottom:calc(env(safe-area-inset-bottom) + 76px);background:#142234;border:1px solid #315b76;border-radius:18px;padding:12px 14px;color:#eaf4ff;box-shadow:0 10px 28px #0004}.nav-card.show{display:block}.nav-live{font-size:10px;letter-spacing:1px;color:#80dcff;font-weight:900}.nav-live i{display:inline-block;width:7px;height:7px;background:#31d17c;border-radius:50%;margin-right:5px;box-shadow:0 0 0 4px #31d17c25}.nav-destination{font-size:14px;font-weight:850;margin:7px 0 10px}.nav-metrics{display:flex;gap:22px;align-items:center}.nav-metrics span{display:grid;gap:2px}.nav-metrics b{font-size:19px}.nav-metrics small{font-size:10px;color:#91a9c2}.nav-metrics button{margin-left:auto}
+.task-item{background:#1b354b;border:1px solid #315b76;color:#eaf4ff;padding:12px;border-radius:13px}.task-item div{color:#a8bdd1;margin:5px 0;font-size:12px}.task-item .task-actions{display:flex;gap:7px}.task-item button{margin-top:7px;border:0;background:#2c8ef0;color:#fff;border-radius:9px;padding:8px 11px;font-weight:850}.task-item button.route-task{background:#24465f;color:#bdeaff}
+@media(max-width:420px){.nav-card{right:62px;bottom:calc(env(safe-area-inset-bottom) + 67px);padding:10px 12px}.nav-metrics{gap:14px}}
+
+
+.drawer-list{display:none;max-height:30vh;overflow:auto;padding:4px 0 8px 25px;border-bottom:1px solid #29445b}
+.drawer-list.open{display:block}
+.drawer-point{display:flex;align-items:flex-start;gap:9px;width:100%;text-align:left;padding:9px 8px;border:0;border-bottom:1px solid #20394f;background:transparent;color:#eaf4ff;font-size:12px}
+.drawer-point strong{min-width:48px;color:#80dcff;font-size:12px}
+.drawer-point span{display:block;color:#a9bdd0;line-height:1.3}
+.drawer-point:active{background:#24445e}
+.drawer-row{cursor:pointer}.drawer-row b i{font-style:normal;color:#80dcff}
+.task-item.done{opacity:.55}.task-item.done b{text-decoration:line-through}
+.task-item button.done-task{background:#1e9c67}
+.nav-card{border-radius:20px;background:linear-gradient(145deg,#10253a,#172f48);border:1px solid #3a7398;box-shadow:0 12px 34px #0005}
+.nav-live{display:flex;align-items:center;gap:7px}.nav-destination{font-size:15px}.nav-metrics b{color:#80dcff}
+
+ .nav-instruction{font-size:12px;color:#a9c9df;margin-top:5px;line-height:1.35}\n</style>
+</head>
+<body>
+<div id="map"></div>
+<div class="topbar">
+ <div class="brand"><div class="brand-left"><button class="brand-mark menu-toggle" id="categoryToggle" onclick="toggleCategories()" aria-label="Санаттар тізімін ашу">☰</button><div><h1>SERGEK MAP</h1><small>Shymkent · Әр нүкте бақылауда</small></div></div><div class="total-pill" id="totalPill"></div></div>
+ <label class="searchbox"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="search" type="search" placeholder="Нөмірі немесе мекенжайы бойынша іздеу"></label>
+ <div class="filters">
+  <label class="filter active"><input type="checkbox" data-type="ОВН" checked><span style="color:#19a95b">●</span> ОВН</label>
+  <label class="filter active"><input type="checkbox" data-type="LU" checked><span style="color:#7c8795">●</span> LU</label>
+  <label class="filter active"><input type="checkbox" data-type="П" checked><span style="color:#258cf0">●</span> П</label>
+ </div>
+</div>
+<aside id="categoryDrawer" class="category-drawer" aria-hidden="true">
+ <div class="drawer-head"><b>Нүктелер тізімі</b><button onclick="toggleCategories()" aria-label="Жабу">×</button></div>
+ <label class="drawer-row"><span class="legend-dot" style="background:#18ad60"></span><span><b>ОВН · <i id="drawerOvnCount">0</i></b><small>Жасыл нүктелер</small></span><input type="checkbox" data-type="ОВН" checked></label>
+ <div class="drawer-list" id="listОВН"></div>
+ <label class="drawer-row"><span class="legend-dot" style="background:#111827"></span><span><b>LU · <i id="drawerLuCount">0</i></b><small>Қара нүктелер</small></span><input type="checkbox" data-type="LU" checked></label>
+ <div class="drawer-list" id="listLU"></div>
+ <label class="drawer-row"><span class="legend-dot" style="background:#258cf0"></span><span><b>П · <i id="drawerPCount">0</i></b><small>Көк нүктелер</small></span><input type="checkbox" data-type="П" checked></label>
+ <div class="drawer-list" id="listП"></div>
+ <div class="drawer-foot">Санатты ашып, нөмірленген нүктені таңдаңыз. Құсбелгі картада көрсету/жасыру үшін.</div>
+</aside>
+<div class="drawer-scrim" id="drawerScrim" onclick="toggleCategories()"></div>
+<div class="loc-status" id="locStatus">GPS қосулы · қозғалыс бақылануда</div>
+<div class="nav-card" id="navCard"><div class="nav-live"><i></i> GPS НАВИГАЦИЯ</div><div class="nav-destination" id="navDestination">Мақсатты нүктені таңдаңыз</div><div id="navInstruction" class="nav-instruction">Маршрут дайындалуда…</div><div class="nav-metrics"><span><b id="navDistance">—</b><small>Қашықтық</small></span><span><b id="navTime">—</b><small>Жол уақыты</small></span><button onclick="stopNavigation()">×</button></div></div>
+<div class="float-controls">
+ <button class="map-btn gps" id="gpsBtn" onclick="toggleTracking()" title="GPS бақылау" aria-label="GPS бақылауды қосу немесе тоқтату">◎</button>
+ <button class="map-btn" onclick="map.zoomIn()" title="Жақындату">＋</button>
+ <button class="map-btn" onclick="map.zoomOut()" title="Алыстату">−</button>
+ </div>
+<div class="bottom-sheet">
+ <button class="sheet-handle" onclick="toggleSheet()" aria-label="Тізімді ашу"></button>
+ <div class="stats"><div class="stat-main">Картада көрсетілген<strong id="count"></strong></div><div class="stat-right"><span class="mini-stat">ОВН <b id="ovnCount">0</b></span><span class="mini-stat">LU <b id="luCount">0</b></span><span class="mini-stat">П <b id="pCount">0</b></span></div></div>
+ <div class="bottom-actions"><button class="action" onclick="toggleSheet()">☷ Тізім / тапсырмалар</button><button class="action secondary" onclick="toggleAdd()">＋ Нүкте қосу</button></div>
+</div>
+<div id="addPanel" style="display:none;position:fixed;z-index:900;left:12px;right:12px;bottom:150px;background:white;padding:14px;border-radius:16px;box-shadow:var(--shadow)">
+ <input id="newName" placeholder="Нүкте атауы (мысалы: ОВН 611)" style="width:100%;padding:12px;border:1px solid #dce5ef;border-radius:10px;margin-bottom:8px">
+ <input id="newAddress" placeholder="Мекенжай / сипаттама" style="width:100%;padding:12px;border:1px solid #dce5ef;border-radius:10px;margin-bottom:8px">
+ <div style="display:flex;gap:8px"><button class="action" onclick="addPoint()">Карта ортасына қосу</button><button class="action secondary" onclick="toggleAdd()">Жабу</button></div>
+</div>
+<section id="taskSheet" class="task-sheet open" aria-hidden="false">
+ <button class="task-handle" onclick="toggleSheet()" aria-label="Тапсырма панелін жабу"></button>
+ <div class="task-head">Тапсырма</div>
+ <div class="task-summary">
+  <div><span class="caption">Картаға шығарылған</span><strong id="taskTotal">0 нүкте</strong></div>
+  <div class="counts"><span>Орындалды <b id="doneCount">0</b></span><span>Қалды <b id="leftCount">0</b></span></div>
+ </div>
+ <div class="task-label">📋 Жұмыстан келген тапсырманы осында қойыңыз</div>
+ <textarea id="taskInput" placeholder="Тапсырма мәтінін осында қойыңыз..."></textarea>
+ <div class="task-buttons">
+  <button class="action" onclick="parseTasks()">Картаға шығару</button>
+  <button class="action secondary" onclick="clearTasks()">Тазалау</button>
+ </div>
+ <p class="task-note">Тапсырмалар ретімен көрсетіледі</p>
+ <div id="taskResults" class="task-results"></div>
+</section>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+<script>
+const map=L.map('map',{zoomControl:false,preferCanvas:true}).setView([42.32,69.60],12);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(map);
+const colors={'ОВН':'#18ad60','LU':'#111827','П':'#258cf0'};
+let points=[
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №10',address:'Тамерлановское шоссе, Бекжан Автовокзал',lat:42.35335463048185,lng:69.5286712965475},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №9',address:'проспект Республики, Колос',lat:42.304972316643735,lng:69.57543805432853},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №8',address:'проспект Бауыржан Момышулы, Мизам',lat:42.31862006985913,lng:69.58896595009192},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №7',address:'проспект Республики, Арбат',lat:42.31956143210394,lng:69.58450463887542},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №6',address:'улица Мадели кожа, ЦОН Кажымукан',lat:42.332930227231316,lng:69.59293816771128},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №5',address:'улица Турар Рыскулова, 18 мкр, БахчиСарай',lat:42.340902245629856,lng:69.63035892538201},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №4',address:'микрорайон Нурсат, улица Назарбекова',lat:42.35823207603677,lng:69.6336121542181},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №3',address:'Аль-Фарабийский район, Кыргы базар',lat:42.30960875994432,lng:69.60644058120467},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №2',address:'улица Шокана Уалиханова, 217/4',lat:42.324869748575914,lng:69.64092706771086},
+{type:'ОВН',name:'ОВН · бұрынғы Счетчик №1',address:'улица Шокана Уалиханова',lat:42.32434301763815,lng:69.64373923887567},
+{type:'ОВН',name:'ОВН 610',address:'Алдиярова, военкомат',lat:42.308545,lng:69.617278},
+{type:'ОВН',name:'ОВН 609',address:'Сарбаздар медколледж',lat:42.306029,lng:69.614918},
+{type:'ОВН',name:'ОВН 608',address:'Түркістан – Аймаутова',lat:42.309661,lng:69.624062},
+{type:'ОВН',name:'ОВН 607',address:'Елшібек-батыр көшесімен Толстого көшесі',lat:42.316655,lng:69.631941},
+{type:'ОВН',name:'ОВН 606',address:'рынок Аргымак',lat:42.255889,lng:69.543806},
+{type:'ОВН',name:'ОВН 605',address:'Жолдасбекова көшесі №59 үй',lat:42.319375,lng:69.625303},
+{type:'ОВН',name:'ОВН 604',address:'Аймауытова - Желтоқсан көшесі',lat:42.317315,lng:69.627077},
+{type:'ОВН',name:'ОВН 603',address:'ул. Аймаутова, угол ул. Маншук Маметовой',lat:42.325192,lng:69.630481},
+{type:'ОВН',name:'ОВН 602',address:'мкр. Карабастау, спортивная площадка',lat:42.2701297,lng:69.6208632},
+{type:'ОВН',name:'ОВН 601',address:'ул. Сапарбаева, Сайрамская',lat:42.318987,lng:69.645781},
+{type:'ОВН',name:'ОВН 600',address:'Ақбастау-Аққанат қиылысы, Алғыс ТРЦ',lat:42.321609,lng:69.654095},
+{type:'ОВН',name:'ОВН 599',address:'Аққанат көшесі, Ақжелкен балабақшасы',lat:42.323479,lng:69.655755},
+{type:'ОВН',name:'ОВН 598',address:'проспект Жибек жолы',lat:42.355211,lng:69.713165},
+{type:'ОВН',name:'ОВН 597',address:'Жібек жолы, №27 ЖОМ алды',lat:42.375690,lng:69.758155},
+{type:'ОВН',name:'ОВН 596',address:'Жібек жолы, ул. Кызбелтау маңы',lat:42.384593,lng:69.771663},
+{type:'ОВН',name:'ОВН 595',address:'Тулпар қалашығына кіреберіс, Сырым батыр көшесі',lat:42.393267,lng:69.592204},
+{type:'ОВН',name:'ОВН 594',address:'Байдибек би, Алатау батыр қиылысы',lat:42.394522,lng:69.630003},
+{type:'ОВН',name:'ОВН 593',address:'Тұран, Адия тұрғын үй кешені',lat:42.395497,lng:69.664800},
+{type:'ОВН',name:'ОВН 592',address:'Тұран, №359/7 үй ауласы',lat:42.391292,lng:69.658867},
+{type:'ОВН',name:'ОВН 591',address:'№131 ЖОМ алды',lat:42.420732,lng:69.640097},
+{type:'ОВН',name:'ОВН 590',address:'Дружба аялдамасы',lat:42.437437,lng:69.544533},
+{type:'ОВН',name:'ОВН 589',address:'Садовая, Западная көшесі қиылысы',lat:42.432348,lng:69.533446},
+{type:'ОВН',name:'ОВН 588',address:'Заводская-Целиная қиылысы',lat:42.442376,lng:69.529442},
+{type:'ОВН',name:'ОВН 587',address:'Сасбұқаев көшесі №38 үй',lat:42.315981,lng:69.617970},
+{type:'ОВН',name:'ОВН 586',address:'ул. Иляева – ул. Акпан батыр',lat:42.317255,lng:69.615214},
+{type:'ОВН',name:'ОВН 585',address:'ул. Ташенова, Торекулова мен Толстого арасы',lat:42.323233,lng:69.611037},
+{type:'ОВН',name:'ОВН 584',address:'Ақпан-батыр көшесі, Парасат колледжі',lat:42.323893,lng:69.618176},
+{type:'ОВН',name:'ОВН 583',address:'Сасбұқаев көшесі, Арман гимназиясы',lat:42.334081,lng:69.624886},
+{type:'ОВН',name:'ОВН 582',address:'Мәделі-қожа, М.Сапарбаев институты',lat:42.325888,lng:69.623138},
+{type:'ОВН',name:'ОВН 581',address:'Ақпан-батыр – Мәделі қожа қиылысы',lat:42.326909,lng:69.618456},
+{type:'ОВН',name:'ОВН 580',address:'Полиция департаменті',lat:42.325578,lng:69.591767},
+{type:'ОВН',name:'ОВН 579',address:'Ташенова мен Маметова қиылысы',lat:42.329414,lng:69.614003},
+{type:'ОВН',name:'ОВН 578',address:'ПМК-49, 1-2 үй ауласы',lat:42.339041,lng:69.557724},
+{type:'ОВН',name:'ОВН 577',address:'Рыскулова – Аль-Фараби',lat:42.345210,lng:69.559587},
+{type:'ОВН',name:'ОВН 576',address:'Темірлан тас жолы, Шафран кафе',lat:42.339717,lng:69.544897},
+{type:'ОВН',name:'ОВН 575',address:'Темірлан тас жолы, Өмішұлы қиылысы',lat:42.345300,lng:69.540160},
+{type:'ОВН',name:'ОВН 574',address:'Ғ. Ғұлам көшесі, №56 ЖОМ',lat:42.358595,lng:69.546367},
+{type:'ОВН',name:'ОВН 573',address:'Жұлдыз тұрғын алабы, №94 мектеп',lat:42.232669,lng:69.635944},
+{type:'ОВН',name:'ОВН 572',address:'ул. Спатаева – ул. Сыпырган Ата',lat:42.355419,lng:69.552698},
+{type:'ОВН',name:'ОВН 571',address:'Тойғанбаев көшесі, №51 ЖОМ',lat:42.348267,lng:69.551310},
+{type:'ОВН',name:'ОВН 570',address:'Еділбаев көшесі, Алихан дүкені',lat:42.395839,lng:69.581377},
+{type:'ОВН',name:'ОВН 569',address:'№88 ЖОМ алды',lat:42.388816,lng:69.582406},
+{type:'ОВН',name:'ОВН 568',address:'Қ.Төлеметов – Алматы тас жолы қиылысы',lat:42.388215,lng:69.555614},
+{type:'ОВН',name:'ОВН 567',address:'Самал-3, Б.Момышұлы – Алматы тас жолы',lat:42.381662,lng:69.545760},
+{type:'ОВН',name:'ОВН 566',address:'Самал-3, Сыздыков – Яссауй қиылысы',lat:42.371927,lng:69.546029},
+{type:'ОВН',name:'ОВН 565',address:'Самал-3, Б.Момышұлы көшесі',lat:42.377538,lng:69.547042},
+{type:'ОВН',name:'ОВН 564',address:'Самал-3, Тәжібаев – Б.Момышұлы',lat:42.370440,lng:69.551803},
+{type:'ОВН',name:'ОВН 563',address:'Самал-3, Юсупов – Б.Момышұлы',lat:42.367202,lng:69.554153},
+{type:'ОВН',name:'ОВН 562',address:'Аэропорт бағытына жаңа жол',lat:42.372358,lng:69.485688},
+{type:'ОВН',name:'ОВН 561',address:'Шамши аллеясы, автотұрақ',lat:42.310802,lng:69.602950},
+{type:'ОВН',name:'ОВН 560',address:'Арғынбеков көшесі, №87 мектеп',lat:42.362518,lng:69.568672},
+{type:'LU',name:'LU 14',address:'ул. Өтегенов - пересечение ул. Шакиров',lat:42.3591673,lng:69.5861206},
+{type:'П',name:'П 100',address:'Сайрам ықшам ауданы Әль-Фараби – Мүсілім төбе көш.',lat:42.319196,lng:69.703505},
+{type:'П',name:'П 99',address:'Сайрам ықшам ауданы Ю.Саероми – Әль-Фараби көш.',lat:42.3027883,lng:69.7580425},
+{type:'П',name:'П 98',address:'Сайрам ықшам ауданы Ю.Саероми – Әмір-Темір көш.',lat:42.299777,lng:69.758803},
+{type:'П',name:'П 97',address:'Жібек жолы мен Бабашұлының қиылысы',lat:42.365470,lng:69.738458}
+,
+{type:'LU',name:'LU 200',address:'Таукехан Дорога номер 1 школа 134',lat:42.282787,lng:69.751599},
+{type:'LU',name:'LU 199',address:'Қазыбек би №157А үйдің тұсы',lat:42.335057,lng:69.611148},
+{type:'LU',name:'LU 198',address:'Байтереков көшесі, «Мурат Фарм» дәріханасы',lat:42.3668643,lng:69.642792},
+{type:'LU',name:'LU 197',address:'Байтереков пен Назарбекова көшелерінің қиылысы',lat:42.3594732,lng:69.6360626},
+{type:'LU',name:'LU 196',address:'Ақназархан көшесі №51/2 ғимаратының алды',lat:42.302231,lng:69.632428},
+{type:'LU',name:'LU 195',address:'ул. Шаяхметова, мкр. Терискей',lat:42.342985,lng:69.638959},
+{type:'LU',name:'LU 194',address:'Жандосов көшесі, №24 мектеп тұсы',lat:42.3306004,lng:69.633019},
+{type:'LU',name:'LU 193',address:'пр. Конаева, жаңа көпір асты',lat:42.302153,lng:69.593862},
+{type:'LU',name:'LU 192',address:'К. Цеткин көшесі, №37 мектеп тұсы',lat:42.294448,lng:69.627283},
+{type:'LU',name:'LU 191',address:'ул. Момынова, аялдама маңы',lat:42.315438,lng:69.667441},
+{type:'П',name:'П 96',address:'площадь Альфараби – ул. Айбергенова',lat:42.313448,lng:69.584889},
+{type:'П',name:'П 95',address:'ул. Альфараби – ул. Сыпатаева (ПМК-21)',lat:42.339751,lng:69.55902},
+{type:'П',name:'П 94',address:'ул. Елшибек батыр – ул. Ш. Уалиханова',lat:42.325805,lng:69.635901},
+{type:'П',name:'П 93',address:'ул. Елшибек батыр – ул. Төреқұлова',lat:42.318755,lng:69.632842},
+{type:'П',name:'П 92',address:'ул. Елшибек батыр – ул. Желтоқсан',lat:42.3161,lng:69.631681},
+{type:'П',name:'П 91',address:'ул. Қапал батыр, «Дунио» тойхана',lat:42.283351,lng:69.650599},
+{type:'П',name:'П 90',address:'ул. Қапал батыр – Қара төбе қиылысы',lat:42.291001,lng:69.623226},
+{type:'П',name:'П 89',address:'ул. Әль-Фараби – Сыздықова (№6 емхана)',lat:42.369891,lng:69.542873},
+{type:'П',name:'П 88',address:'ул. Толе би – ул. Ташенова',lat:42.309358,lng:69.603346},
+{type:'П',name:'П 87',address:'ул. Аймаутова – ул. Желтоқсан',lat:42.317136,lng:69.627133},
+];
+points.push(
+{type:'ОВН',name:'ОВН 100',address:"«ANLAMAS ATA» мешіті, Нұртас ш/а, Ақсұңқар көшесі №107",lat:42.369776,lng:69.657344},
+{type:'ОВН',name:'ОВН 99',address:"«Нұр Төбе» мешіті, Құрсай е.м., Жаңақұрылыс көшесі №30",lat:42.294575,lng:69.530692},
+{type:'ОВН',name:'ОВН 98',address:"«Сәуле» мешіті, Сәуле шағын ауданы",lat:42.280129,lng:69.575456},
+{type:'ОВН',name:'ОВН 97',address:"«Әл-Біләл» мешіті, 15 ш/а, Жандосов көшесі",lat:42.332344,lng:69.631859},
+{type:'ОВН',name:'ОВН 96',address:"«Жәліқұл ата» / «Ар-Рағиб» мешіті, Н.Төреқұлов көшесі",lat:42.316452,lng:69.637056},
+{type:'ОВН',name:'ОВН 95',address:"«Акбар қажы Шәкірбай» мешіті, Ю.Гагарин көшесі №163",lat:42.322585,lng:69.548899},
+{type:'ОВН',name:'ОВН 94',address:"«Абдурахман Мақсум қажы» мешіті, Тельман елді-мекені",lat:42.352842,lng:69.546635},
+{type:'ОВН',name:'ОВН 93',address:"«Айқап» мешіті, Түркістан шағын ауданы",lat:42.354233,lng:69.625446},
+{type:'ОВН',name:'ОВН 92',address:"«Исамиддин баба» мешіті, Сайрам көшесі №40",lat:42.308131,lng:69.641326},
+{type:'ОВН',name:'ОВН 91',address:"«Абу Райхан Беруни» мешіті, Забадам елді-мекені",lat:42.294019,lng:69.580533},
+{type:'ОВН',name:'ОВН 90',address:"«Айтбай ата» Ақмешіт, Самал-3, Ерназаров көшесі",lat:42.36883,lng:69.542638},
+{type:'ОВН',name:'ОВН 89',address:"«Халифа Омар» мешіті, Самал-2, Жабай ата көшесі",lat:42.357106,lng:69.598617},
+{type:'ОВН',name:'ОВН 88',address:"«Дін ислам» мешіті, Қатын көпір, Сәрсенбаев көшесі",lat:42.350049,lng:69.560775},
+{type:'ОВН',name:'ОВН 87',address:"Гагарина көшесі, шейх Мухаммад Садык мешіті",lat:42.336832,lng:69.531452},
+{type:'ОВН',name:'ОВН 86',address:"«Тасбау Салимбай» мешіті, Шәмші Қалдаяқов көшесі №117/1",lat:42.327925,lng:69.552139},
+{type:'ОВН',name:'ОВН 85',address:"Кашурникова – Жандосова қиылысы",lat:42.345571,lng:69.576548},
+{type:'ОВН',name:'ОВН 84',address:"«Сабыржан» мешіті, Бархатная көшесі №1",lat:42.322275,lng:69.545425},
+{type:'ОВН',name:'ОВН 83',address:"«Атамекен» мешіті, Тамерлановское шоссе",lat:42.333828,lng:69.557572},
+{type:'ОВН',name:'ОВН 82',address:"Алатау батыр – Тұран бұрылысы",lat:42.392974,lng:69.656414},
+{type:'ОВН',name:'ОВН 81',address:"Муаз Ибн Жәбәл мешіті, Азат ш/а, Ақбастау көшесі №88",lat:42.326364,lng:69.656078},
+{type:'ОВН',name:'ОВН 80',address:"Құрсай м/а, Ақбата 3",lat:42.3082,lng:69.53239},
+{type:'ОВН',name:'ОВН 79',address:"Қисық көшесі – Қоқанская көшесі қиылысы",lat:42.31304,lng:69.591342},
+{type:'ОВН',name:'ОВН 78',address:"«Байғұт баба» мешіті, Қайтпас 1, Төлеметов көшесі",lat:42.372641,lng:69.64121},
+{type:'ОВН',name:'ОВН 77',address:"Әл-Муслим мешіті, Қ.Қазиев көшесі №165",lat:42.34151,lng:69.592521},
+{type:'ОВН',name:'ОВН 76',address:"Төле би – Ташенова қиылысы",lat:42.309208,lng:69.601021},
+{type:'ОВН',name:'ОВН 75',address:"Узбекская – Турысова қиылысы",lat:42.312205,lng:69.597711},
+{type:'ОВН',name:'ОВН 74',address:"«Амали Салих» мешіті, Ворошиловка, Амур аға көшесі №28",lat:42.284652,lng:69.641919},
+{type:'ОВН',name:'ОВН 73',address:"Тура жол мешіті, Пахтакор, Жібек жолы көшесі",lat:42.343458,lng:69.6781},
+{type:'ОВН',name:'ОВН 72',address:"Байтерекова – Назарбаев, Рахима Плаза маңы",lat:42.356981,lng:69.636936},
+{type:'ОВН',name:'ОВН 71',address:"Орталық саябақ, субұрқақ маңы",lat:42.316958,lng:69.600356},
+{type:'ОВН',name:'ОВН 70',address:"«Мизам», Б.Момышұлы көшесі №6 / Елшібек батыр №114",lat:42.318326,lng:69.58911},
+{type:'ОВН',name:'ОВН 69',address:"«Каусар», Торекулова көшесі",lat:42.324698,lng:69.608141},
+{type:'ОВН',name:'ОВН 68',address:"«Жеті Тандыр», Тәуке хан көшесі №159/1",lat:42.311237,lng:69.627834},
+{type:'ОВН',name:'ОВН 67',address:"«Жеті Тандыр», Еримбетова көшесі №28/8",lat:42.342515,lng:69.632797},
+{type:'ОВН',name:'ОВН 66',address:"«Жеті Тандыр», Мәделі Қожа көшесі №117",lat:42.327949,lng:69.613505},
+{type:'ОВН',name:'ОВН 65',address:"«Жеті Тандыр», Түркістанская көшесі №6",lat:42.315472,lng:69.596911},
+{type:'ОВН',name:'ОВН 64',address:"«Жеті Тандыр», Б.Момышұлы көшесі №25/6",lat:42.325835,lng:69.584719},
+{type:'ОВН',name:'ОВН 63',address:"Республика даңғылы – Айбергенова қиылысы",lat:42.315187,lng:69.579639},
+{type:'ОВН',name:'ОВН 62',address:"Жилкишиева – Диваева қиылысы",lat:42.3203,lng:69.607303},
+{type:'ОВН',name:'ОВН 61',address:"Қапал батыр – Клара Цеткин қиылысы",lat:42.299245,lng:69.617051},
+{type:'ОВН',name:'ОВН 60',address:"Бекет батыр көшесі №45, синагога маңы",lat:42.316118,lng:69.613959},
+{type:'ОВН',name:'ОВН 59',address:"112 квартал, Әділбек Керімше – Аманжолова қиылысы",lat:42.338996,lng:69.582106},
+{type:'ОВН',name:'ОВН 58',address:"«Атлант» дүкені, Жібек жолы – Рысқұлов",lat:42.333195,lng:69.644702},
+{type:'ОВН',name:'ОВН 57',address:"Алимбетова – Рылеева қиылысы",lat:42.329412,lng:69.594338},
+{type:'ОВН',name:'ОВН 56',address:"Север шағын ауданы, №60 үй",lat:42.34411,lng:69.643769},
+{type:'ОВН',name:'ОВН 55',address:"16 микрорайон, №20 үй",lat:42.332544,lng:69.639651},
+{type:'ОВН',name:'ОВН 54',address:"Асар, №24, 26, 28 үйлер",lat:42.403109,lng:69.608663},
+{type:'ОВН',name:'ОВН 53',address:"Теміржол вокзалы",lat:42.299241,lng:69.609976},
+{type:'ОВН',name:'ОВН 52',address:"Байтұрсынова – Тәуке хан, Гарант / Пединститут",lat:42.320019,lng:69.593181},
+{type:'ОВН',name:'ОВН 51',address:"Республика даңғылы №39Б, №18 мектеп алды",lat:42.306931,lng:69.578725},
+{type:'ОВН',name:'ОВН 50',address:"Берен көшесі №20 үй алды",lat:42.371291,lng:69.523439},
+{type:'ОВН',name:'ОВН 49',address:"Сайрам, Исмаил ата көше қиылысы",lat:42.312571,lng:69.770156},
+{type:'ОВН',name:'ОВН 48',address:"«Бахчи-Сарай» рестораны, 18 микрорайон",lat:42.340649,lng:69.63052},
+{type:'ОВН',name:'ОВН 47',address:"Қапал батыр айналма жолы, Sinoil бағыты",lat:42.278203,lng:69.665643},
+{type:'ОВН',name:'ОВН 46',address:"«Ақ мешіт», Тамерлановское шоссе №33",lat:42.351846,lng:69.530023},
+{type:'ОВН',name:'ОВН 45',address:"Бозарық айналма жолы",lat:42.412931,lng:69.633496},
+{type:'ОВН',name:'ОВН 44',address:"Жиделибайсын – Шардара, Жанаталап бұрылысы",lat:42.3323,lng:69.515923},
+{type:'ОВН',name:'ОВН 43',address:"Түрлан экспедициясы, Гелиос АЗС, Тамерлановское шоссе",lat:42.382897,lng:69.487487},
+{type:'ОВН',name:'ОВН 42',address:"Жұманов авторыногы, Ташкент трассасы А2",lat:42.285289,lng:69.561268},
+{type:'ОВН',name:'ОВН 41',address:"Арғынбекова көпірінің асты, айналма жол",lat:42.359343,lng:69.618819},
+{type:'ОВН',name:'ОВН 40',address:"Наурыз алаңы, Байдібек би даңғылы №115А",lat:42.38373,lng:69.627944},
+{type:'ОВН',name:'ОВН 39',address:"Әкімдік алдындағы алаң, Нұрсат",lat:42.359676,lng:69.643515},
+{type:'ОВН',name:'ОВН 38',address:"Aidana Plaza қонақүйі, Бейбітшілік №13",lat:42.32153,lng:69.583386},
+{type:'ОВН',name:'ОВН 37',address:"Сасбұқаев – Мәншүк Мәметова қиылысы",lat:42.327571,lng:69.621992},
+{type:'ОВН',name:'ОВН 36',address:"Шымкент әуежайының автотұрағы",lat:42.367243,lng:69.494017},
+{type:'ОВН',name:'ОВН 35',address:"«Көк-сарай» рестораны, Жолдасбеков көшесі №24",lat:42.312489,lng:69.622724},
+{type:'ОВН',name:'ОВН 34',address:"«Sandyq» рестораны, Тәуке хан даңғылы №170/4",lat:42.312495,lng:69.621691},
+{type:'ОВН',name:'ОВН 33',address:"Қалдаяқов – Интернациональная қиылысы",lat:42.322343,lng:69.558052},
+{type:'ОВН',name:'ОВН 32',address:"Циркке қарама-қарсы, Б.Момышұлы даңғылы",lat:42.327835,lng:69.584113},
+{type:'ОВН',name:'ОВН 31',address:"Арбат, Халық банк жағынан",lat:42.315902,lng:69.587764},
+{type:'ОВН',name:'ОВН 30',address:"Арбат, Бейбітшілік көшесі, №2 және №4 үйлер арасы",lat:42.317443,lng:69.585734},
+{type:'ОВН',name:'ОВН 29',address:"Арбат, Республика даңғылы, орталық кіреберіс",lat:42.319288,lng:69.584003},
+{type:'ОВН',name:'ОВН 28',address:"Аскарова – Республика даңғылы, Акация аялдамасы",lat:42.317594,lng:69.581395},
+{type:'ОВН',name:'ОВН 27',address:"Арғынбекова – Жүсіпова қиылысы",lat:42.356965,lng:69.623424},
+{type:'ОВН',name:'ОВН 26',address:"Саяси қуғын-сүргін құрбандары мешіті, Қазыбек би №138/2",lat:42.334628,lng:69.611035},
+{type:'ОВН',name:'ОВН 25',address:"«Сейткәрім қажы» мешіті, Север ш/а №35/1",lat:42.34269,lng:69.641804},
+{type:'ОВН',name:'ОВН 24',address:"Rixos Khadisha, Желтоқсан көшесі, негізгі кіреберіс",lat:42.324678,lng:69.596473},
+{type:'ОВН',name:'ОВН 23',address:"Rixos Khadisha, Байтұрсынова жағынан",lat:42.326511,lng:69.596004},
+{type:'ОВН',name:'ОВН 22',address:"Даулетулы Шынгысбай қажы мешіті, Амангелді №68/2",lat:42.30917,lng:69.588356},
+{type:'ОВН',name:'ОВН 21',address:"Октябрьская – Металлистов қиылысы, Ардагерлер үйі",lat:42.323826,lng:69.568395},
+{type:'ОВН',name:'ОВН 20',address:"ТРЦ «Гиперхаус»",lat:42.345455,lng:69.612854},
+{type:'ОВН',name:'ОВН 19',address:"ТРЦ «Mega Planet», Қонаев жағынан",lat:42.319073,lng:69.595238},
+{type:'ОВН',name:'ОВН 18',address:"ТРЦ «Mega Planet», Тәуке хан №13 жағынан",lat:42.319482,lng:69.596967},
+{type:'ОВН',name:'ОВН 17',address:"ТРЦ «Шымкент-Плаза», Әл-Фараби алаңы",lat:42.31523,lng:69.5874},
+{type:'ОВН',name:'ОВН 16',address:"Гагарина – Хамза көшелері қиылысы",lat:42.325815,lng:69.545894},
+{type:'ОВН',name:'ОВН 15',address:"ТД «Эврика», Жангельдина көшесі",lat:42.308194,lng:69.583438},
+{type:'ОВН',name:'ОВН 14',address:"Кеншілер көшесі, Таскен",lat:42.380653,lng:69.716763},
+{type:'ОВН',name:'ОВН 13',address:"«Қазына» базары, Адырбеков көшесі",lat:42.310076,lng:69.609449},
+{type:'ОВН',name:'ОВН 12',address:"ТРЦ «Фиркан Сити», Тәуке хан даңғылы №330",lat:42.304637,lng:69.647843},
+{type:'ОВН',name:'ОВН 11',address:"«Фиркан» маркеті, Қапал батыр көшесі №6/4",lat:42.297637,lng:69.617459},
+{type:'ОВН',name:'ОВН 10',address:"Ыбрай қажы мешіті, Мангельдина көшесі №40/2",lat:42.32382,lng:69.577171},
+{type:'ОВН',name:'ОВН 9',address:"«2030» автозапчасть базары, Байтулы баба көшесі",lat:42.334417,lng:69.56057},
+{type:'ОВН',name:'ОВН 8',address:"«2030» автозапчасть базары, Исханова – Дармене",lat:42.335951,lng:69.559566},
+{type:'ОВН',name:'ОВН 7',address:"Нұртас микрорайоны, Ильяса Омарова",lat:42.353554,lng:69.669225},
+{type:'ОВН',name:'ОВН 6',address:"«Бекжан» автовокзалы, қалааралық автобус тұрағы",lat:42.349367,lng:69.532228},
+{type:'ОВН',name:'ОВН 5',address:"Бархатная көшесі №38, Хамза бұрышы",lat:42.324332,lng:69.543345},
+{type:'ОВН',name:'ОВН 4',address:"«Алаш» базары, Алматы трассасы – Мейірімді",lat:42.354603,lng:69.532249},
+{type:'ОВН',name:'ОВН 3',address:"«Самал» базары, Дулатова – Қазына",lat:42.352181,lng:69.572456},
+{type:'ОВН',name:'ОВН 2',address:"«Самал» базары, Рысқұлов – Кошурникова кіреберісі",lat:42.349633,lng:69.571033},
+{type:'ОВН',name:'ОВН 1',address:"«Самал» автовокзалы, Рысқұлов көшесі",lat:42.349089,lng:69.568206}
+);
+
+const cluster=L.markerClusterGroup({showCoverageOnHover:false,spiderfyOnMaxZoom:true,disableClusteringAtZoom:15,maxClusterRadius:42});map.addLayer(cluster);
+let userMarker=null,accuracyCircle=null,watchId=null,followGPS=false,lastPosition=null;
+function numberFromName(name){const m=String(name||'').match(/(\d+)/);return m?m[1]:String(name||'').slice(0,2).toUpperCase()}
+function pointIcon(p){const c=colors[p.type]||'#64748b';return L.divIcon({className:'pin-wrap',html:`<div class="pin-badge" style="background:${c}"><span>${numberFromName(p.name)}</span></div>`,iconSize:[31,31],iconAnchor:[15,28],popupAnchor:[0,-27]})}
+function popup(p){
+ const twoGIS=`https://2gis.kz/shymkent/geo/${p.lng},${p.lat}`;
+ const safeName=String(p.name||'Нүкте').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+ const safeAddress=String(p.address||'Мекенжай жоқ').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+ return `<div class="popup-title">${safeName}</div><div class="popup-address">${safeAddress}</div><div class="popup-coord">${Number(p.lat).toFixed(6)}, ${Number(p.lng).toFixed(6)}</div><div class="popup-links"><a href="javascript:void(0)" onclick="routeTo(${Number(p.lat)},${Number(p.lng)}, ${JSON.stringify(String(p.name||'Нүкте'))})">Маршрут салу</a><a href="${twoGIS}" target="_blank" rel="noopener">2GIS ↗</a></div>`
+}
+function draw(){
+ cluster.clearLayers();const q=document.getElementById('search').value.trim().toLowerCase();
+ const enabled=[...document.querySelectorAll('[data-type]:checked')].map(x=>x.dataset.type);
+ let shown=0,counts={'ОВН':0,'LU':0,'П':0};
+ points.forEach(p=>{if(!Number.isFinite(+p.lat)||!Number.isFinite(+p.lng))return;counts[p.type]=(counts[p.type]||0)+1;if(!enabled.includes(p.type)||!`${p.name} ${p.address||''}`.toLowerCase().includes(q))return;
+ const m=L.marker([+p.lat,+p.lng],{icon:pointIcon(p),title:p.name,alt:p.name}).bindPopup(popup(p));cluster.addLayer(m);shown++});
+ document.getElementById('count').textContent=shown+' нүкте';document.getElementById('totalPill').textContent=points.length+' нүкте';
+ document.getElementById('ovnCount').textContent=counts['ОВН'];document.getElementById('luCount').textContent=counts['LU'];document.getElementById('pCount').textContent=counts['П'];
+ renderCategoryLists(counts);
+}
+function renderCategoryLists(counts){
+ const cfg=[['ОВН','listОВН','drawerOvnCount'],['LU','listLU','drawerLuCount'],['П','listП','drawerPCount']];
+ cfg.forEach(([type,id,cid])=>{const box=document.getElementById(id);if(!box)return;const arr=points.filter(p=>p.type===type).slice().sort((a,b)=>pointNumber(a)-pointNumber(b));document.getElementById(cid).textContent=arr.length;box.innerHTML='';arr.forEach(p=>{const b=document.createElement('button');b.className='drawer-point';const n=document.createElement('strong');n.textContent=pointLabel(p);const a=document.createElement('span');a.textContent=p.address||'Мекенжай көрсетілмеген';b.append(n,a);b.onclick=()=>{focusPoint(p);toggleCategories()};box.appendChild(b)});});
+}
+function pointNumber(p){const m=String(p.name||'').match(/(\d+)/);return m?Number(m[1]):999999}
+function pointLabel(p){const m=String(p.name||'').match(/(\d+)/);return m?`${p.type} ${m[1]}`:p.name}
+
+draw();document.getElementById('search').addEventListener('input',draw);document.querySelectorAll('[data-type]').forEach(x=>{x.addEventListener('change',()=>{x.closest('.filter').classList.toggle('active',x.checked);draw()})});
+function toggleTracking(){if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;followGPS=false;document.getElementById('gpsBtn').classList.remove('active');document.getElementById('locStatus').classList.remove('show');return}if(!navigator.geolocation){alert('Бұл браузер GPS-ті қолдамайды.');return}followGPS=true;document.getElementById('gpsBtn').classList.add('active');document.getElementById('locStatus').classList.add('show');document.getElementById('navCard').classList.add('show');document.getElementById('navDestination').textContent=routeTarget?routeTarget.name+' · GPS күтілуде':'GPS орналасуы анықталуда…';watchId=navigator.geolocation.watchPosition(pos=>{const c=pos.coords;const ll=[c.latitude,c.longitude];lastPosition=ll;document.getElementById('navDestination').textContent=routeTarget?routeTarget.name+' · онлайн':'Сіз қазір онлайнсыз';if(!userMarker){userMarker=L.marker(ll,{icon:L.divIcon({className:'',html:'<div class="user-dot user-pulse"></div>',iconSize:[19,19],iconAnchor:[9,9]}),zIndexOffset:2000}).addTo(map).bindPopup('📍 Менің орналасқан жерім')}else userMarker.setLatLng(ll);if(accuracyCircle)map.removeLayer(accuracyCircle);accuracyCircle=L.circle(ll,{radius:c.accuracy||20,color:'#1687f8',weight:1,fillColor:'#1687f8',fillOpacity:.08}).addTo(map);if(followGPS||routeTarget){const target=L.latLng(ll);if(map.getZoom()<16)map.setView(target,16,{animate:true});else map.panTo(target,{animate:true,duration:.5})}if(routeTarget)refreshLiveRoute(false)},err=>{stopTracking();document.getElementById('navDestination').textContent='GPS қатесі немесе рұқсат жоқ';alert('GPS қатесі немесе рұқсат жоқ. iPhone: Settings → Privacy & Security → Location Services → Safari → While Using the App.');},{enableHighAccuracy:true,maximumAge:1000,timeout:20000})}
+function stopTracking(){if(watchId!==null)navigator.geolocation.clearWatch(watchId);watchId=null;followGPS=false;document.getElementById('gpsBtn').classList.remove('active');document.getElementById('locStatus').classList.remove('show')}
+function toggleAdd(){const p=document.getElementById('addPanel');p.style.display=p.style.display==='block'?'none':'block'}
+function addPoint(){const name=document.getElementById('newName').value.trim(),address=document.getElementById('newAddress').value.trim();if(!name)return alert('Атауын жазыңыз');const type=name.toLowerCase().startsWith('овн')?'ОВН':name.toLowerCase().startsWith('lu')?'LU':name.toLowerCase().startsWith('п')?'П':'Счетчик';const c=map.getCenter();points.push({type,name,address,lat:c.lat,lng:c.lng});draw();toggleAdd();alert('Нүкте қосылды. Өзгерісті сақтау үшін Экспорт жасаңыз.')}
+function exportData(){const blob=new Blob([JSON.stringify({type:'FeatureCollection',features:points.map(p=>({type:'Feature',properties:{type:p.type,name:p.name,address:p.address},geometry:{type:'Point',coordinates:[p.lng,p.lat]}}))},null,2)],{type:'application/geo+json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='sergek-map.geojson';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+function importFile(e){const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const arr=d.features?d.features.map(f=>({type:f.properties.type||'ОВН',name:f.properties.name||'Нүкте',address:f.properties.address||'',lat:f.geometry.coordinates[1],lng:f.geometry.coordinates[0]})):d;points.push(...arr);draw();alert('Импортталды: '+arr.length)}catch(err){alert('Файл форматы қате')}};r.readAsText(f)}
+
+let taskPoints=[];let activeDestination=null;let routeTarget=null;
+function toggleSheet(){const el=document.getElementById('taskSheet');el.classList.toggle('open');el.setAttribute('aria-hidden',String(!el.classList.contains('open')))}
+function toggleCategories(){const d=document.getElementById('categoryDrawer'),scrim=document.getElementById('drawerScrim');const open=!d.classList.contains('open');d.classList.toggle('open',open);scrim.classList.toggle('show',open);d.setAttribute('aria-hidden',String(!open));}
+document.querySelectorAll('[data-type]').forEach(x=>x.addEventListener('change',()=>{document.querySelectorAll('[data-type="'+x.dataset.type+'"]').forEach(t=>{if(t!==x)t.checked=x.checked});document.querySelectorAll('.filter[data-type="'+x.dataset.type+'"]').forEach(t=>t.classList.toggle('active',x.checked));draw()}));
+document.querySelectorAll('#categoryDrawer .drawer-row').forEach(row=>row.addEventListener('click',e=>{if(e.target.matches('input'))return;const list=row.nextElementSibling;if(list&&list.classList.contains('drawer-list'))list.classList.toggle('open')}));
+function focusPoint(p){map.setView([+p.lat,+p.lng],17,{animate:true});const m=L.marker([+p.lat,+p.lng],{icon:pointIcon(p)}).addTo(map);m.bindPopup(popup(p)).openPopup();setTimeout(()=>map.removeLayer(m),30000);activeDestination=p;}
+let routeRequestAt=0,routeRequestOrigin=null,routeBusy=false;
+async function refreshLiveRoute(force=true){
+ if(!routeTarget||!lastPosition||routeBusy)return;
+ const now=Date.now();
+ if(!force&&now-routeRequestAt<7000)return;
+ if(!force&&routeRequestOrigin){const moved=map.distance(routeRequestOrigin,lastPosition);if(moved<35)return;}
+ routeBusy=true;routeRequestAt=now;routeRequestOrigin=lastPosition.slice();
+ try{
+  const a=lastPosition,t=routeTarget;
+  const url=`https://router.project-osrm.org/route/v1/driving/${a[1]},${a[0]};${t.lng},${t.lat}?overview=full&geometries=geojson&steps=true`;
+  const res=await fetch(url);if(!res.ok)throw new Error('route');const data=await res.json();if(!data.routes?.length)throw new Error('no route');
+  const r=data.routes[0];if(window.routeLine)map.removeLayer(window.routeLine);
+  window.routeLine=L.geoJSON(r.geometry,{style:{color:'#168cff',weight:7,opacity:.95,lineCap:'round',lineJoin:'round'}}).addTo(map);
+  if(!window.destinationMarker)window.destinationMarker=L.marker([t.lat,t.lng],{icon:L.divIcon({className:'',html:'<div style="width:22px;height:22px;border:4px solid white;border-radius:50%;background:#ef4444;box-shadow:0 2px 8px #0006"></div>',iconSize:[22,22],iconAnchor:[11,11]})}).addTo(map);
+  else window.destinationMarker.setLatLng([t.lat,t.lng]);
+  document.getElementById('navDestination').textContent=t.name+' · GPS онлайн';
+  const steps=(r.legs||[]).flatMap(x=>x.steps||[]);const next=steps.find(x=>x.maneuver&&x.maneuver.type!=='arrive');const ni=document.getElementById('navInstruction');if(ni){const road=next?.name?(' · '+next.name):'';ni.textContent=next?('Келесі бағыт: '+(next.maneuver.instruction||next.maneuver.type||'жалғастырыңыз')+road):'Бағыт бойынша жүріңіз';}
+  document.getElementById('navDistance').textContent=(r.distance/1000).toFixed(1)+' км';
+  document.getElementById('navTime').textContent=Math.max(1,Math.round(r.duration/60))+' мин';
+  if(force)map.fitBounds(window.routeLine.getBounds(),{padding:[55,90]});
+ }catch(e){document.getElementById('navDestination').textContent='Маршрут сервері уақытша жауап бермеді';const ni=document.getElementById('navInstruction');if(ni)ni.textContent='Интернетті тексеріп, қайта көріңіз.';document.getElementById('navDistance').textContent='—';document.getElementById('navTime').textContent='—';}
+ finally{routeBusy=false;}
+}
+async function routeTo(lat,lng,name='Таңдалған нүкте'){
+ routeTarget={lat:+lat,lng:+lng,name};followGPS=false;
+ document.getElementById('navCard').classList.add('show');document.getElementById('navDestination').textContent=name+' · GPS қосылуда…';
+ if(!lastPosition){if(watchId===null)toggleTracking();return;}
+ await refreshLiveRoute(true);
+}
+function stopNavigation(){if(window.routeLine){map.removeLayer(window.routeLine);window.routeLine=null}if(window.destinationMarker){map.removeLayer(window.destinationMarker);window.destinationMarker=null}routeTarget=null;document.getElementById('navCard').classList.remove('show')}
+function parseTasks(){
+ const raw=document.getElementById('taskInput').value.trim();if(!raw){alert('Алдымен тапсырмаларды қойыңыз.');return}
+ const lines=raw.split(/\n+/).map(x=>x.trim()).filter(Boolean),out=[],bad=[];
+ for(const line of lines){
+  // Accept both decimal-dot and decimal-comma coordinates, e.g. 42.123456, 69.123456 or 42,123456, 69,123456.
+  const m=line.match(/(42[.,]\d{4,})\s*[,; ]+\s*(69[.,]\d{4,})/);if(!m){bad.push(line);continue}
+  const lat=Number(m[1].replace(',','.')),lng=Number(m[2].replace(',','.'));if(lat<40||lat>45||lng<65||lng>75){bad.push(line);continue}
+  const head=(line.match(/^(Лу|LU|П|ОВН)\s*[-№.]?\s*\d+/i)||[])[0]||`Тапсырма ${out.length+1}`;
+  const type=/^(лу|lu)/i.test(head)?'LU':/^п/i.test(head)?'П':'ОВН';
+  const address=line.replace(m[0],'').replace(head,'').replace(/[;,\s]+$/,'').trim();out.push({type,name:head,address,lat,lng,task:true});
+ }
+ if(!out.length){alert('Координатасы танылған тапсырма жоқ. Мысалы: LU 14 мекенжай 42.3591673, 69.5861206');return}
+ taskPoints=out;document.getElementById('taskResults').innerHTML='';
+ out.forEach((p,i)=>{const row=document.createElement('div');row.className='task-item';row.style.cursor='pointer';row.addEventListener('click',e=>{if(e.target.closest('button'))return;routeTo(p.lat,p.lng,p.name)});const title=document.createElement('b');title.textContent=`${i+1}. ${p.name}`;const addr=document.createElement('div');addr.textContent=p.address||'Мекенжай көрсетілмеген';const actions=document.createElement('div');actions.className='task-actions';const show=document.createElement('button');show.textContent='Картадан ашу';show.onclick=()=>focusPoint(p);const go=document.createElement('button');go.className='route-task';go.textContent='🚗 Бару';go.onclick=()=>routeTo(p.lat,p.lng,p.name);const done=document.createElement('button');done.className='done-task';done.textContent='Орындалды ✓';done.onclick=()=>{row.classList.toggle('done');const isDone=row.classList.contains('done');done.textContent=isDone?'Қайтару':'Орындалды ✓';document.getElementById('doneCount').textContent=document.querySelectorAll('.task-item.done').length;document.getElementById('leftCount').textContent=taskPoints.length-document.querySelectorAll('.task-item.done').length};actions.append(show,go,done);row.append(title,addr,actions);document.getElementById('taskResults').appendChild(row)});
+ points=points.filter(p=>!p.task).concat(out);draw();document.getElementById('taskTotal').textContent=out.length+' нүкте';document.getElementById('leftCount').textContent=out.length;document.getElementById('doneCount').textContent='0';document.getElementById('taskSheet').classList.add('open');
+ if(bad.length)alert(`${out.length} тапсырма картаға шықты. ${bad.length} жолда координата танылмады — олар тізімге енгізілген жоқ.`);
+}
+function clearTasks(){taskPoints=[];points=points.filter(p=>!p.task);document.getElementById('taskInput').value='';document.getElementById('taskResults').innerHTML='';document.getElementById('taskTotal').textContent='0 нүкте';document.getElementById('leftCount').textContent='0';document.getElementById('doneCount').textContent='0';draw()}
+
+</script>
+</body></html>
